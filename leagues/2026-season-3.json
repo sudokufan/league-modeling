@@ -28,6 +28,12 @@
     "Will B",
     "Vivian H"
   ],
+  "unofficial_players": [
+    "Vivian H"
+  ],
+  "notes": {
+    "unofficial": "Vivian H played Week 6 only and is not a league participant. Her matches are kept because they count towards her opponents' results and tiebreakers."
+  },
   "matches": [
     {
       "week": 1,

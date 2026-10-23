@@ -26,7 +26,7 @@ EXPECT = {
     "red": (166, 43, 23),
     "deck_max_sum": 60,                # deck text should be near-black
     "align_tol": 3,                    # px tolerance for row element centres
-    "row1_name_top": (150, 168),       # 'H' of the row-1 name cap-top (baseline on cy)
+    "centre_tol": 4,                   # px: leaderboard top vs bottom whitespace
 }
 
 
@@ -78,37 +78,51 @@ def check(path):
     results.append(("green arrow colour", color_close(gc, EXPECT["green"]), str(gc)))
     results.append(("red arrow colour", color_close(rc, EXPECT["red"]), str(rc)))
 
-    # deck near-black: darkest pixel in a deck strip under row 1 name
-    deck_min = min(sum(px[x, yy]) for yy in range(205, 235) for x in range(575, 760))
-    results.append(("deck near-black", deck_min <= EXPECT["deck_max_sum"], f"min_sum={deck_min}"))
+    # Leaderboard ink (everything right of the banner), as rows that contain ink
+    ink_rows = [yy for yy in range(h) if any(sum(px[x, yy]) < 720 for x in range(300, w, 2))]
+    top_gap, bottom_gap = ink_rows[0], h - 1 - ink_rows[-1]
+    results.append(("leaderboard vertically centred", abs(top_gap - bottom_gap) <= EXPECT["centre_tol"],
+                    f"top {top_gap}px, bottom {bottom_gap}px"))
 
-    # row-1 name vertical placement (cap-top of the first name's 'H')
-    name_top = next((yy for yy in range(150, 205)
-                     if any(sum(px[x, yy]) < 200 for x in range(575, 600))), None)
-    results.append(("row1 name cap-top", name_top is not None and approx(name_top, *EXPECT["row1_name_top"]),
-                    f"y={name_top}"))
+    # Runs of inked rows in the name column: header, row-1 name, row-1 deck, ...
+    def runs(x0, x1, cond):
+        out, start, prev = [], None, None
+        for yy in range(h):
+            hit = any(cond(*px[x, yy]) for x in range(x0, x1))
+            if hit and start is None:
+                start = yy
+            if not hit and start is not None:
+                out.append((start, prev))
+                start = None
+            prev = yy
+        return out
 
-    # row alignment: for each arrow row, triangle centre vs movement-number centre
+    dark = lambda r, g, b: r + g + b < 360
+    name_runs = runs(575, 760, dark)
+    if len(name_runs) >= 3:
+        y0, y1 = name_runs[2]
+        deck_min = min(sum(px[x, yy]) for yy in range(y0, y1 + 1) for x in range(575, 760))
+        results.append(("deck near-black", deck_min <= EXPECT["deck_max_sum"], f"min_sum={deck_min}"))
+    else:
+        results.append(("deck near-black", False, "row-1 deck not found"))
+
+    # Row alignment: each movement triangle's centre vs its movement number's centre
     def band_center(x0, x1, y0, y1, cond):
-        ys = [yy for yy in range(y0, y1) for x in range(x0, x1) if cond(*px[x, yy])]
+        ys = [yy for yy in range(y0, y1 + 1) for x in range(x0, x1) if cond(*px[x, yy])]
         return (min(ys) + max(ys)) / 2 if ys else None
 
     grn = lambda r, g, b: g > 80 and g - r > 20 and g - b > 20
     red = lambda r, g, b: r > 110 and r - g > 45 and r - b > 45
-    misaligned = []
-    for i in range(20):
-        cy = int(112 / 1000 * h + i * 0.05447 * h)
-        y0, y1 = cy - 40, cy + 40
-        if y1 > h:
-            break
-        for cond in (grn, red):
-            tri = band_center(335, 378, y0, y1, cond)
-            num = band_center(382, 405, y0, y1, cond)
-            if tri is not None and num is not None:
-                if abs(tri - num) > EXPECT["align_tol"]:
-                    misaligned.append(f"row{i+1} d={tri-num:.1f}")
+    misaligned, n_arrows = [], 0
+    for cond in (grn, red):
+        for y0, y1 in runs(335, 378, cond):
+            n_arrows += 1
+            tri = (y0 + y1) / 2
+            num = band_center(382, 405, y0 - 10, y1 + 10, cond)
+            if num is None or abs(tri - num) > EXPECT["align_tol"]:
+                misaligned.append(f"y={tri:.0f} d={'n/a' if num is None else f'{tri-num:.1f}'}")
     results.append(("arrow/number alignment", not misaligned,
-                    "ok" if not misaligned else ", ".join(misaligned)))
+                    f"ok ({n_arrows} arrows)" if not misaligned else ", ".join(misaligned)))
 
     ok = all(r[1] for r in results)
     print(f"Poster verify: {path}")

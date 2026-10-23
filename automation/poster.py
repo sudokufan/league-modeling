@@ -16,7 +16,7 @@ import json
 import os
 import sys
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -70,8 +70,11 @@ def standings_order(raw, max_week=None):
     ws = stats["weekly_scores"]
     ostats = stats["overall_stats"]
     n = stats["best_of_n"]
+    # Unofficial players' matches still count (they shape opponents' OMW) but
+    # they don't appear in the standings.
+    unofficial = set(raw.get("unofficial_players", []))
     order = sorted(
-        stats["players"],
+        (p for p in stats["players"] if p not in unofficial),
         key=lambda p: (
             simulate.best_n_score(ws[p], n),
             ostats[p]["omw"],
@@ -150,7 +153,7 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
     totals = {p: simulate.total_match_points(ws[p]) for p in order}
     trophies = undefeated_players(stats)
 
-    disp = display_names(stats["players"])
+    disp = display_names(order)
     # On the final poster the champion is the playoff winner (may differ from the
     # best-N leader); default to the standings leader if not supplied.
     champ = champion or (order[0] if order else None)
@@ -248,6 +251,11 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
     # cap height of the name font, for centring the trophy on the name's caps
     name_cap_h = -draw.textbbox((0, 0), "H", font=nf, anchor="ls")[1]
 
+    # The leaderboard is drawn on its own white canvas, then centred vertically
+    # on the page so the space above and below it is equal.
+    board = Image.new("RGB", (W, H), WHITE)
+    draw = ImageDraw.Draw(board)
+
     # Header, ink-centered ~0.75 rows above the first row
     hy = first_center - row_h * 0.75
     draw_ink_centered(draw, pos_x, hy, "Pos.", hf, HEADER_GREY, ha="l")
@@ -279,7 +287,7 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
         # position number's centre)
         if p == crown_player:
             em = _emoji_image("👑", crown_px)
-            img.paste(em, (int(name_x - 30 - em.width), int(cy - em.height / 2)), em)
+            board.paste(em, (int(name_x - 30 - em.width), int(cy - em.height / 2)), em)
 
         # Player name
         draw.text((name_x, base_y), name, font=nf_gold, fill=name_col, anchor="ls")
@@ -288,7 +296,7 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
         if p in trophies:
             nw = draw.textlength(name, font=nf)
             em = _emoji_image("🏆", trophy_px)
-            img.paste(em, (int(name_x + nw + 10), int(cap_center - em.height / 2)), em)
+            board.paste(em, (int(name_x + nw + 10), int(cap_center - em.height / 2)), em)
 
         # Deck subtitle, a fixed gap below the name's baseline
         draw.text((name_x, base_y + deck_gap), decks.get(p, ""), font=df, fill=DECK_INK, anchor="ls")
@@ -298,6 +306,15 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
             draw_ink_centered(draw, pts_right, cy, str(totals[p]), numf, GOLD, ha="r")
         else:
             draw_ink_centered(draw, pts_right, cy, str(best7[p]), numf, INK, ha="r")
+
+    strip = board.crop((bar_w, 0, W, H))
+    ink = ImageChops.difference(strip, Image.new("RGB", strip.size, WHITE)).getbbox()
+    if ink:
+        top_gap, bottom_gap = ink[1], H - ink[3]
+        dy = (bottom_gap - top_gap) // 2
+        centred = Image.new("RGB", strip.size, WHITE)
+        centred.paste(strip, (0, dy))
+        img.paste(centred, (bar_w, 0))
 
     if out is None:
         out = os.path.join("/tmp", f"{league_id}-week{week:02d}.png")
