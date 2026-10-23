@@ -13,7 +13,7 @@ Paths (repo root = `/Users/home/Code/league-modeling`):
 - Poster renderer: `automation/poster.py` (run with `.venv/bin/python`)
 - Poster verify: `automation/verify_poster.py` (regression check vs reference metrics)
 - Match ingest: `automation/add_matches.py`
-- Delivery: `automation/deliver.py`
+- Delivery: `automation/deliver.py` (unused — the user texts Martin themselves)
 - Data: `automation/decks.json`, `automation/name_map.json`, `automation/automation_config.json`
 - League JSONs: `leagues/<id>.json`; active league id in `leagues_config.json`
 
@@ -110,11 +110,8 @@ FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
 ### 9. Deliver
 
 - Always present the PNG in the chat (primary channel).
-- Best-effort text to Martin: `.venv/bin/python automation/deliver.py "<png>"`
-  (reads recipients from `automation_config.json`). Requires Messages.app signed
-  into iMessage and the terminal's **Automation → Messages** permission granted
-  (approved once while unlocked). May still fail when the Mac is locked/asleep —
-  that's fine; report success or failure but don't block on it.
+- Do NOT text Martin or run `automation/deliver.py` — the user sends the poster
+  to Martin themselves each week.
 
 ### 10. Offer to commit
 
