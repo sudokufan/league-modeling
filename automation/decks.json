@@ -1,7 +1,7 @@
 {
   "_comment": "Player (JSON short-name key) -> current deck. Sticky: only edit when a player swaps decks. Seeded from the Reality Fracture Week 2 poster.",
   "decks": {
-    "Harry S": "Izzet Spellementals",
+    "Harry S": "Izzet Opus",
     "Liam L": "Boros Dragons",
     "Georgia CB": "Mardu Discard",
     "Dom P": "Jund Biotech",
@@ -9,7 +9,7 @@
     "Liam TC": "Orzhov Lifegain",
     "Chris G": "Mardu Discard",
     "Matt L": "Azorius Momo",
-    "Martin R": "Dimir Midrange",
+    "Martin R": "Mono Red Ponza",
     "Rory H": "Rakdos Goblins",
     "Roland K": "Four-Colour Control",
     "Alex M": "Orzhov Lifegain",
@@ -20,6 +20,7 @@
     "Alex R": "Selesnya Landfall",
     "Bryan L": "Mardu Exile",
     "Will B": "Simic Jace",
-    "Vivian H": "Boros Midrange"
+    "Vivian H": "Boros Midrange",
+    "Daniel B": "Rakdos Pizza"
   }
 }
