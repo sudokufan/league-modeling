@@ -5,7 +5,7 @@ Reuses simulate.derive_stats() for all scoring so the poster always agrees with
 the dashboard. Ranking = best-N score, then OMW%, then GW% (same as standings).
 
 Decorations:
-  - Trophy  = player went undefeated (won every round) in any completed week.
+  - Trophy  = one per completed week the player went undefeated (won every round).
   - Crown   = reigning champion during the season (config), or the new champion
               on the season-complete (--final) poster.
   - Gold    = final poster only: champion's NAME in gold, and the player with the
@@ -92,17 +92,16 @@ def display_names(players):
     return {p: (p if firsts[p.split()[0]] > 1 else p.split()[0]) for p in players}
 
 
-def undefeated_players(stats):
-    """Players who won every round in at least one completed week."""
+def undefeated_weeks(stats):
+    """{player: number of completed weeks in which they won every round}."""
     rounds_in_week = stats["rounds_in_week"]
     pwr = stats["per_week_records"]
-    out = set()
+    out = {}
     for p in stats["players"]:
         for wk, riw in rounds_in_week.items():
             rec = pwr.get(wk, {}).get(p)
             if rec and riw > 0 and rec["l"] == 0 and rec["d"] == 0 and rec["w"] == riw:
-                out.add(p)
-                break
+                out[p] = out.get(p, 0) + 1
     return out
 
 
@@ -151,7 +150,7 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
     total_weeks = stats["total_weeks"]
     best7 = {p: simulate.best_n_score(ws[p], n) for p in order}
     totals = {p: simulate.total_match_points(ws[p]) for p in order}
-    trophies = undefeated_players(stats)
+    trophies = undefeated_weeks(stats)
 
     disp = display_names(order)
     # On the final poster the champion is the playoff winner (may differ from the
@@ -292,11 +291,14 @@ def render(league_id, week=None, final=False, out=None, title=None, champion=Non
         # Player name
         draw.text((name_x, base_y), name, font=nf_gold, fill=name_col, anchor="ls")
 
-        # Trophy: inline after the name, centred on the name's caps
-        if p in trophies:
+        # Trophies: one per undefeated week, inline after the name, centred on
+        # the name's caps
+        if trophies.get(p):
             nw = draw.textlength(name, font=nf)
             em = _emoji_image("🏆", trophy_px)
-            board.paste(em, (int(name_x + nw + 10), int(cap_center - em.height / 2)), em)
+            for i in range(trophies[p]):
+                tx = name_x + nw + 10 + i * (em.width + 4)
+                board.paste(em, (int(tx), int(cap_center - em.height / 2)), em)
 
         # Deck subtitle, a fixed gap below the name's baseline
         draw.text((name_x, base_y + deck_gap), decks.get(p, ""), font=df, fill=DECK_INK, anchor="ls")

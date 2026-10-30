@@ -121,7 +121,7 @@ message like "season 3 week 3". Don't commit the poster PNG (it lives in iCloud)
 ## Poster semantics (already handled by poster.py)
 
 - Ranking: best-N score, then OMW%, then GW%.
-- 🏆 trophy: player won every round in any completed week.
+- 🏆 trophy: one per completed week the player won every round (e.g. two perfect weeks = 🏆🏆).
 - 👑 crown: reigning champion during the season (`theme.reigning_champion`);
   on the final poster it's the playoff winner (`--champion`).
 - Gold: final poster only — champion's NAME gold; most-total-points player's total gold.
