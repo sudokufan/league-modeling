@@ -13,6 +13,7 @@ Paths (repo root = `/Users/home/Code/league-modeling`):
 - Poster renderer: `automation/poster.py` (run with `.venv/bin/python`)
 - Poster verify: `automation/verify_poster.py` (regression check vs reference metrics)
 - Match ingest: `automation/add_matches.py`
+- Week report: `automation/week_report.py` (night standings, eliminations, odds, open weeks)
 - Delivery: `automation/deliver.py` (unused — the user texts Martin themselves)
 - Data: `automation/decks.json`, `automation/name_map.json`, `automation/automation_config.json`
 - League JSONs: `leagues/<id>.json`; active league id in `leagues_config.json`
@@ -109,7 +110,25 @@ FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
 
 ### 9. Deliver
 
-- Always present the PNG in the chat (primary channel).
+- Always present the PNG in the chat (primary channel) — send it with
+  SendUserFile so it reaches the phone.
+- Then ALWAYS give the weekly report, unprompted (user request, 2026-11-13).
+  Generate it with:
+  `.venv/bin/python automation/week_report.py --week <N> [--away "Player:week" ...]`
+  Pass `--away` for any future absences the user has mentioned (e.g. "Alex D:9");
+  if none were mentioned, assume everyone attends. The reply covers:
+  1. **The night's standings** — table of record, match points, games
+     (sorted by points, then that night's OMW, then GW%).
+  2. **Eliminations** — who was newly eliminated this week (and who was
+     already out). Say "nobody yet" while there are none.
+  3. **Still alive for the top four** — only once eliminations have begun:
+     how many and who, with current pts, max possible and simulated odds.
+     Before then, skip this section.
+  4. **Open weeks** — only once someone has played 7 weeks (best-7 lock-in):
+     how many contenders still have open weeks and how many each, plus who
+     is locked in. Before then, skip this section.
+  Keep the commentary short: a line on anything notable (big movers, long
+  shots who are still technically alive, how absences shift the odds).
 - Do NOT text Martin or run `automation/deliver.py` — the user sends the poster
   to Martin themselves each week.
 
