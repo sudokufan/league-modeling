@@ -124,7 +124,9 @@ FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
   3. **Clinched** — who has mathematically locked in a top-four spot (newly
      this week vs already in). Say "nobody yet" while there are none. If
      `--away` was passed, also give "clinched if those absences hold" —
-     make clear that is conditional, not guaranteed. (User request, 2026-11-20.)
+     make clear that is conditional, not guaranteed. The report also lists who
+     clinches if the next night is a three-rounder (8 or fewer, so only one
+     player can go 3-0). (User request, 2026-11-20.)
   4. **Still alive for the top four** — only once eliminations have begun:
      how many and who, with current pts, max possible and simulated odds.
      Before then, skip this section.

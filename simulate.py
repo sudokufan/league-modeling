@@ -19,7 +19,7 @@ PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
 LEAGUES_DIR = os.path.join(PROJECT_DIR, "leagues")
 LEAGUES_CONFIG_FILE = os.path.join(PROJECT_DIR, "leagues_config.json")
 
-GLOBAL_DRAW_RATE = 0.05  # ~5% draw rate from historical data
+GLOBAL_DRAW_RATE = 0.014  # 7 draws in 485 non-bye matches, 2026 seasons 1-3
 MAX_WEEKLY_POINTS = 9  # Default cap (3 rounds × 3 pts). Per-week cap is rounds_in_week × 3.
 
 
@@ -317,11 +317,12 @@ def derive_stats(data: dict) -> dict:
             "omw": round(overall_omw[p], 4),
         }
 
-    # Attendance modeling (recency-weighted)
-    # - High commitment (100%): 4+ weeks played total — clearly a regular
-    # - Likely returning (85%): played the most recent week, <4 total
-    # - Moderate (50%): played within last 2 weeks, <4 total, not most recent
-    # - Unlikely (20%): haven't played in 3+ weeks and low total
+    # Attendance modeling (recency-weighted; rates measured on 2026 seasons 1-3)
+    # - Regulars (4+ weeks played): their own rate since first turning up,
+    #   smoothed (attended + 1) / (possible + 2)
+    # - Likely returning (65%): played the most recent week, <4 total
+    # - Moderate (30%): played within last 2 weeks, <4 total, not most recent
+    # - Unlikely (10%): haven't played in 3+ weeks and low total
     attendance_prob = {}
     for p in players:
         weeks_played = sum(1 for s in weekly_scores[p] if s is not None)
@@ -333,14 +334,15 @@ def derive_stats(data: dict) -> dict:
                 break
         weeks_since_last = weeks_completed - last_played
 
+        first_played = next(i for i, s in enumerate(weekly_scores[p]) if s is not None) + 1 if weeks_played else 0
         if weeks_played >= 4:
-            attendance_prob[p] = 1.0
+            attendance_prob[p] = (weeks_played + 1) / (weeks_completed - first_played + 1 + 2)
         elif weeks_since_last == 0:  # played most recent week
-            attendance_prob[p] = 0.85
+            attendance_prob[p] = 0.65
         elif weeks_since_last <= 1:  # played within last 2 weeks
-            attendance_prob[p] = 0.50
+            attendance_prob[p] = 0.30
         else:  # haven't played in 3+ weeks
-            attendance_prob[p] = 0.20
+            attendance_prob[p] = 0.10
 
     # Load playoff data if present
     playoffs = data.get("playoffs", None)
@@ -453,9 +455,49 @@ def simulate_match(player_a: str, player_b: str, strengths: dict) -> tuple:
         return (0, 3)
 
 
+def rounds_for_turnout(num_players: int, rounds_per_week: int) -> int:
+    """Rounds actually played on a night: the league drops to 3 rounds when 8 or
+    fewer turn up (enough for a single undefeated player), otherwise the league's
+    configured rounds."""
+    return min(rounds_per_week, 3) if num_players <= 8 else rounds_per_week
+
+
+def swiss_pairings(players: list, points: dict, opponents: dict, had_bye: set) -> tuple:
+    """Pair one Swiss round the way EventLink does: sort by points this week
+    (random within a score group), pair top-down, the odd player out of a group
+    floats down to the next, and avoid rematches where possible. The bye goes to
+    the lowest-scoring player who hasn't had one yet.
+    Returns (pairs, bye_player_or_None)."""
+    order = sorted(players, key=lambda p: (-points[p], random.random()))
+    bye = None
+    if len(order) % 2 == 1:
+        bye = next((p for p in reversed(order) if p not in had_bye), order[-1])
+        order.remove(bye)
+
+    def pair(rest):
+        # Top player takes the nearest-ranked opponent they haven't played,
+        # backtracking if that strands someone lower down with only rematches.
+        if not rest:
+            return []
+        a = rest[0]
+        for i in range(1, len(rest)):
+            b = rest[i]
+            if b not in opponents[a]:
+                tail = pair(rest[1:i] + rest[i + 1:])
+                if tail is not None:
+                    return [(a, b)] + tail
+        return None
+
+    pairs = pair(order)
+    if pairs is None:  # rematch unavoidable: fall back to straight score order
+        pairs = list(zip(order[::2], order[1::2]))
+    return pairs, bye
+
+
 def simulate_week(active_players: list, strengths: dict, rounds_per_week: int) -> tuple:
     """
-    Simulate one week of the league.
+    Simulate one week of the league: Swiss pairings (round 1 random, then
+    winners play winners), with 3 rounds if 8 or fewer attend.
     Returns (points_dict, records_dict, opponents_dict) where:
     - points_dict: {player: weekly_points}
     - records_dict: {player: {"w": int, "l": int, "d": int}}
@@ -464,20 +506,18 @@ def simulate_week(active_players: list, strengths: dict, rounds_per_week: int) -
     points = {p: 0 for p in active_players}
     records = {p: {"w": 0, "l": 0, "d": 0} for p in active_players}
     opponents = {p: [] for p in active_players}
-    n = len(active_players)
+    had_bye = set()
+    rounds = rounds_for_turnout(len(active_players), rounds_per_week)
 
-    for round_num in range(rounds_per_week):
-        shuffled = list(active_players)
-        random.shuffle(shuffled)
+    for round_num in range(rounds):
+        pairs, bye_player = swiss_pairings(active_players, points, opponents, had_bye)
 
-        if n % 2 == 1:
-            bye_player = shuffled[-1]
+        if bye_player is not None:
+            had_bye.add(bye_player)
             points[bye_player] += 3
             records[bye_player]["w"] += 1
-            shuffled = shuffled[:-1]
 
-        for i in range(0, len(shuffled), 2):
-            pa, pb = shuffled[i], shuffled[i + 1]
+        for pa, pb in pairs:
             pts_a, pts_b = simulate_match(pa, pb, strengths)
             points[pa] += pts_a
             points[pb] += pts_b
@@ -493,10 +533,6 @@ def simulate_week(active_players: list, strengths: dict, rounds_per_week: int) -
             else:  # draw (1,1)
                 records[pa]["d"] += 1
                 records[pb]["d"] += 1
-
-    weekly_cap = rounds_per_week * 3
-    for p in points:
-        points[p] = min(points[p], weekly_cap)
 
     return points, records, opponents
 

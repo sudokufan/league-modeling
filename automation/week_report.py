@@ -55,18 +55,52 @@ def ceiling(stats, p, away=None):
     return sum(sorted(scores, reverse=True)[:n])
 
 
-def clinched(stats, players, away=None):
+def week_formats(stats, players, away, w, rounds=None):
+    """{rounds: most undefeated records possible} for week w over every turnout
+    that could happen. Swiss with r rounds and t players leaves at most
+    ceil(t / 2^r) perfect records (byes included). `rounds` forces a format."""
+    present = len([p for p in players if p not in (away or {}).get(w, set())])
+    out = {}
+    for t in range(2, present + 1):
+        r = simulate.rounds_for_turnout(t, stats["rounds_per_week"])
+        if rounds is None or r == rounds:
+            out[r] = max(out.get(r, 0), -(-t // 2 ** r))
+    return out
+
+
+def clinched(stats, players, away=None, rounds=None):
     """Players guaranteed a top-`playoff_spots` finish whatever happens: fewer than
     `playoff_spots` eligible rivals can even reach their current best-N (best-N
-    never goes down). Ties count as threats, so no tiebreak is assumed."""
+    never goes down). Ties count as threats, so no tiebreak is assumed.
+
+    Rivals who can only get there with an undefeated night compete for the few
+    undefeated records a night allows (one, when 3 rounds means 8 or fewer), so
+    at most that many of them count. `rounds` assumes every remaining week is
+    played over that many rounds."""
     ws, n = stats["weekly_scores"], stats["best_of_n"]
     ineligible = set(stats.get("playoff_ineligible", []))
     eligible = [p for p in players if p not in ineligible]
-    top = {p: ceiling(stats, p, away) for p in eligible}
+    done, total = stats["weeks_completed"], stats["total_weeks"]
+    formats = {w: week_formats(stats, players, away, w, rounds) for w in range(done + 1, total + 1)}
+    if not all(formats.values()):
+        return set()
+    slots = sum(max(f.values()) for f in formats.values())
+
+    def best(q, perfect):
+        # q's best-N if they attend every week they can, scoring a perfect night
+        # (perfect=True) or the best non-perfect night (one draw) in each.
+        add = [max(3 * r - (0 if perfect else 2) for r in formats[w])
+               for w in formats if q not in (away or {}).get(w, set())]
+        return sum(sorted([s for s in ws[q] if s is not None] + add, reverse=True)[:n])
+
+    hi = {q: (best(q, False), best(q, True)) for q in eligible}
     out = set()
     for p in eligible:
         floor = simulate.best_n_score(ws[p], n)
-        if sum(top[q] >= floor for q in eligible if q != p) < stats["playoff_spots"]:
+        rivals = [q for q in eligible if q != p]
+        sure = sum(hi[q][0] >= floor for q in rivals)
+        needs_perfect = sum(hi[q][0] < floor <= hi[q][1] for q in rivals)
+        if sure + min(needs_perfect, slots) < stats["playoff_spots"]:
             out.add(p)
     return out
 
@@ -167,9 +201,14 @@ def main():
     print(f"\n== Clinched a top {spots} spot ==")
     print("Newly clinched:", ", ".join(sorted(in_now - in_before)) or "none")
     print("Already in:", ", ".join(sorted(in_before)) or "none")
-    if away and week < total:
-        cond = clinched(stats, players, away) - in_now
-        print("Clinched if the stated absences hold:", ", ".join(sorted(cond)) or "none")
+    if week < total:
+        if away:
+            cond = clinched(stats, players, away) - in_now
+            print("Clinched if the stated absences hold:", ", ".join(sorted(cond)) or "none")
+        if stats["rounds_per_week"] > 3:
+            when = "next week is" if total - week == 1 else "every remaining week is"
+            three = clinched(stats, players, rounds=3) - in_now
+            print(f"Clinched if {when} a three-rounder (8 or fewer):", ", ".join(sorted(three)) or "none")
 
     alive = [p for p in players if p not in out_now]
     if week < total:
