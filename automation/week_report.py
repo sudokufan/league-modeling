@@ -4,6 +4,8 @@
 Prints, for the given week (default: latest):
   - the night's standings (match points, then that night's OMW, then GW%)
   - who is newly eliminated this week, and who was already out
+  - who has mathematically clinched a top-N spot (and, when --away is given,
+    who clinches if those absences hold)
   - who is still alive for the playoffs, with Monte Carlo odds
   - how many "open weeks" each contender has left: weeks that still add to
     their best-N in full because they've played fewer than N weeks
@@ -40,6 +42,31 @@ def eliminated(stats, players):
             ws[p], stats["weeks_completed"], stats["total_weeks"], n, stats["rounds_per_week"])
         others = sorted((v for q, v in floor.items() if q != p), reverse=True)
         if p in ineligible or (len(others) >= spots and ceiling < others[spots - 1]):
+            out.add(p)
+    return out
+
+
+def ceiling(stats, p, away=None):
+    """Best possible best-N for p, skipping any remaining weeks p is marked away."""
+    ws, n = stats["weekly_scores"], stats["best_of_n"]
+    done, total = stats["weeks_completed"], stats["total_weeks"]
+    left = [w for w in range(done + 1, total + 1) if p not in (away or {}).get(w, set())]
+    scores = [s for s in ws[p] if s is not None] + [stats["rounds_per_week"] * 3] * len(left)
+    return sum(sorted(scores, reverse=True)[:n])
+
+
+def clinched(stats, players, away=None):
+    """Players guaranteed a top-`playoff_spots` finish whatever happens: fewer than
+    `playoff_spots` eligible rivals can even reach their current best-N (best-N
+    never goes down). Ties count as threats, so no tiebreak is assumed."""
+    ws, n = stats["weekly_scores"], stats["best_of_n"]
+    ineligible = set(stats.get("playoff_ineligible", []))
+    eligible = [p for p in players if p not in ineligible]
+    top = {p: ceiling(stats, p, away) for p in eligible}
+    out = set()
+    for p in eligible:
+        floor = simulate.best_n_score(ws[p], n)
+        if sum(top[q] >= floor for q in eligible if q != p) < stats["playoff_spots"]:
             out.add(p)
     return out
 
@@ -131,12 +158,21 @@ def main():
     print("Newly eliminated:", ", ".join(sorted(out_now - out_before)) or "none")
     print("Already out:", ", ".join(sorted(out_before)) or "none")
 
+    away = defaultdict(set)
+    for a in args.away:
+        name, w = a.rsplit(":", 1)
+        away[int(w)].add(name.strip())
+    in_now = clinched(stats, players)
+    in_before = clinched(stats_upto(raw, week - 1), players) if week > 1 else set()
+    print(f"\n== Clinched a top {spots} spot ==")
+    print("Newly clinched:", ", ".join(sorted(in_now - in_before)) or "none")
+    print("Already in:", ", ".join(sorted(in_before)) or "none")
+    if away and week < total:
+        cond = clinched(stats, players, away) - in_now
+        print("Clinched if the stated absences hold:", ", ".join(sorted(cond)) or "none")
+
     alive = [p for p in players if p not in out_now]
     if week < total:
-        away = defaultdict(set)
-        for a in args.away:
-            name, w = a.rsplit(":", 1)
-            away[int(w)].add(name.strip())
         sim_players = [p for p in stats["players"] if p not in unofficial]
         prob = odds(stats, sim_players, away, args.sims, args.seed)
         print(f"\n== Alive for top {spots}: {len(alive)} ==")

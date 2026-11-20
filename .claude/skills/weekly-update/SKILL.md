@@ -121,10 +121,14 @@ FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
      (sorted by points, then that night's OMW, then GW%).
   2. **Eliminations** — who was newly eliminated this week (and who was
      already out). Say "nobody yet" while there are none.
-  3. **Still alive for the top four** — only once eliminations have begun:
+  3. **Clinched** — who has mathematically locked in a top-four spot (newly
+     this week vs already in). Say "nobody yet" while there are none. If
+     `--away` was passed, also give "clinched if those absences hold" —
+     make clear that is conditional, not guaranteed. (User request, 2026-11-20.)
+  4. **Still alive for the top four** — only once eliminations have begun:
      how many and who, with current pts, max possible and simulated odds.
      Before then, skip this section.
-  4. **Open weeks** — only once someone has played 7 weeks (best-7 lock-in):
+  5. **Open weeks** — only once someone has played 7 weeks (best-7 lock-in):
      how many contenders still have open weeks and how many each, plus who
      is locked in. Before then, skip this section.
   Keep the commentary short: a line on anything notable (big movers, long
