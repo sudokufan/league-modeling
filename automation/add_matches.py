@@ -12,6 +12,8 @@ Safeguards:
   - Unknown player names abort the whole write (nothing is half-added).
   - Duplicate matches (same week+round+player pair) are skipped, so re-running
     the same week is safe/idempotent.
+  - A player appearing twice in one round, or a pair meeting twice in one
+    week, aborts the write (see simulate.validate_matches).
 """
 import argparse
 import json
@@ -91,6 +93,13 @@ def main():
         added.append(m)
 
     data["matches"].sort(key=lambda m: (m["week"], m["round"]))
+
+    problems = simulate.validate_matches(data["matches"])
+    if problems:
+        print("ABORT — impossible pairings (check the photos / name map):", file=sys.stderr)
+        for p in problems:
+            print("  -", p, file=sys.stderr)
+        sys.exit(2)
 
     weeks = sorted({m["week"] for m in added})
     print(f"League: {league_id}")

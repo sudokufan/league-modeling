@@ -90,6 +90,28 @@ def load_league_data(filepath: str = None, league_id: str = None) -> dict:
         return json.load(f)
 
 
+def validate_matches(matches: list) -> list:
+    """Return problems EventLink's pairing makes impossible: a player appearing
+    twice in one round, or the same pair meeting twice in one week."""
+    problems = []
+    seen_round = defaultdict(list)  # (week, round, player) -> opponents
+    seen_pair = defaultdict(list)   # (week, pair) -> rounds
+    for m in matches:
+        a, b = m["player_a"], m.get("player_b")
+        for p, opp in ((a, b), (b, a)):
+            if p:
+                seen_round[(m["week"], m["round"], p)].append(opp or "bye")
+        if a and b:
+            seen_pair[(m["week"], tuple(sorted((a, b))))].append(m["round"])
+    for (week, rnd, p), opps in sorted(seen_round.items()):
+        if len(opps) > 1:
+            problems.append(f"Week {week} round {rnd}: {p} appears {len(opps)} times (vs {', '.join(opps)})")
+    for (week, pair), rounds in sorted(seen_pair.items()):
+        if len(rounds) > 1:
+            problems.append(f"Week {week}: {pair[0]} and {pair[1]} paired in rounds {', '.join(map(str, rounds))}")
+    return problems
+
+
 def derive_stats(data: dict) -> dict:
     """
     Derive all league stats from raw match data.
@@ -105,6 +127,9 @@ def derive_stats(data: dict) -> dict:
     best_of_n = config["best_of_n"]
     playoff_spots = config.get("playoff_spots", 4)
     num_simulations = config.get("num_simulations", 50000)
+
+    for problem in validate_matches(matches):
+        print(f"WARNING: {problem}", file=sys.stderr)
 
     # If weekly scores are provided directly (no match-level data), use them
     if not matches and "weekly_scores" in data:
