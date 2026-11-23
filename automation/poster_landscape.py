@@ -120,11 +120,15 @@ def season_ramp(theme, rounds=4):
         t = k / top
         L = 0.965 - 0.265 * t ** 1.25          # light -> medium
         cscale = 0.18 + 0.82 * t ** 0.8        # greyish -> full season colour
-        # Saturation is capped so tiles stay soft; a theme whose colour only
-        # reads true when stronger (Nauctis' magenta) can raise the cap.
-        C = min(c_lo + (c_hi - c_lo) * t, theme.get("tile_chroma_max", 0.10)) * cscale
+        C = min(c_lo + (c_hi - c_lo) * t, 0.10) * cscale
         # hue eases in, so the low steps stay recognisably the starting colour
         fills[k] = from_oklch(L, C, h_lo + dh * t ** 1.6)
+    # A theme can keep one pack colour as an accent rather than half the ramp:
+    # "tile_accent" colours only the top step (best night short of undefeated),
+    # e.g. Nauctis keeps its teals and saves the magenta for the best nights.
+    if "tile_accent" in theme:
+        _, c_acc, h_acc = to_oklch(theme["tile_accent"])
+        fills[top] = from_oklch(0.70, min(c_acc, 0.13), h_acc)
     return fills, {k: INK for k in fills}
 
 

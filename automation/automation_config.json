@@ -28,10 +28,12 @@
     "2027-season-1": {
       "display_name": "Nauctis",
       "season_folder": "2027 1 Nauctis",
-      "_comment": "Nauctis: The Sunken Realm booster packs: magenta label band and turquoise underwater art (sampled from the official pack images).",
+      "_comment": "Nauctis: The Sunken Realm booster packs: magenta label band and turquoise underwater art (sampled from the official pack images). Teal leads; magenta is the accent - in the stripe and on the best nights short of undefeated.",
       "bar_top": [203, 36, 117],
       "bar_bottom": [80, 191, 206],
-      "tile_chroma_max": 0.15
+      "tile_low": [80, 191, 206],
+      "tile_high": [0, 93, 102],
+      "tile_accent": [203, 36, 117]
     },
     "2025-season-1": {
       "display_name": "Debut",
