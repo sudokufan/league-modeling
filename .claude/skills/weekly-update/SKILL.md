@@ -102,7 +102,17 @@ Final / season-complete poster (11th, after playoffs):
   player's total is auto-gold. Get the playoff winner from `playoffs` in the
   league JSON or ask the user.
 
-Then verify it before sending — do NOT rely on eyeballing:
+Landscape poster (standings + week-by-week grid; `poster.py` above is the
+legacy portrait design):
+`.venv/bin/python automation/poster_landscape.py --week <N> --out "<...>/week<NN>-<mmmDD>-landscape.png"`
+(`--final` for the season-complete one; order and crown come from `playoffs`).
+
+- Week dates come from `week_dates` in the league JSON — add the night's date
+  (from EXIF) each week, and future dates when the schedule is known.
+- It checks every colour pairing against WCAG AA before drawing and raises on a
+  failure; `--check` prints the contrast table for a league's theme.
+
+Then verify the portrait poster before sending — do NOT rely on eyeballing:
 `.venv/bin/python automation/verify_poster.py "<png>"`
 This measures banner geometry, title size, arrow/deck colours, and per-row
 element alignment against the reference design and prints PASS/FAIL. If anything
