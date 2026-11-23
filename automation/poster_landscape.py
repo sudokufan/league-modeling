@@ -47,6 +47,7 @@ HOLLOW_TEXT = (100, 109, 121)   # number on a night that doesn't count
 HOLLOW_EDGE = (138, 146, 157)   # outline of a night that doesn't count
 ABSENT = (138, 146, 157)        # didn't-play dot / still-to-play dashes
 GOLD_TILE = (232, 189, 88)      # undefeated night
+SHOW_CROWN = True               # crown beside the champion's gold nameplate
 UP_GREEN = legacy.UP_GREEN
 DOWN_RED = legacy.DOWN_RED
 
@@ -94,24 +95,39 @@ def contrast(c1, c2):
     return (hi + 0.05) / (lo + 0.05)
 
 
-def season_ramp(theme):
-    """Tile fills for 0/3/6/9 points in the season's colour (the light end of
-    its banner gradient), stepped by perceptual lightness. Every step keeps
-    dark text: 9 stops at a medium shade so a strong night never reads as
+def season_ramp(theme, rounds=4):
+    """Tile fills for 0, 3, 6 ... points, travelling along the season's banner
+    gradient: low scores take the light end's hue (bar_bottom), high scores
+    move towards the other end's hue (bar_top) - e.g. Strixhaven blue -> green,
+    Lorwyn teal -> purple. A near-black end has no hue, so that season stays
+    in one hue. The ramp ends at the best score short of undefeated (9 in a
+    four-round season, 6 in a three-round one), since undefeated is gold.
+    Lightness is stepped independently of hue so every step keeps dark text:
+    the top step stops at a medium shade so a strong night never reads as
     dark/bad, and gold stays the top colour."""
-    _, C, h = to_oklch(theme["bar_bottom"])
-    C = min(C, 0.10)
-    fills = {0: from_oklch(0.965, C * 0.18, h), 3: from_oklch(0.905, C * 0.45, h),
-             6: from_oklch(0.835, C * 0.75, h), 9: from_oklch(0.70, C, h)}
-    text = {0: INK, 3: INK, 6: INK, 9: INK}
-    return fills, text
+    import math
+    _, c_lo, h_lo = to_oklch(theme["bar_bottom"])
+    _, c_hi, h_hi = to_oklch(theme["bar_top"])
+    if c_hi < 0.03:                       # black/grey end: keep the light end's hue
+        c_hi, h_hi = c_lo, h_lo
+    dh = (h_hi - h_lo + math.pi) % (2 * math.pi) - math.pi   # shortest way round
+    top = 3 * (rounds - 1)
+    fills = {}
+    for k in range(0, top + 1, 3):
+        t = k / top
+        L = 0.965 - 0.265 * t ** 1.25          # light -> medium
+        cscale = 0.18 + 0.82 * t ** 0.8        # greyish -> full season colour
+        C = min(c_lo + (c_hi - c_lo) * t, 0.10) * cscale
+        # hue eases in, so the low steps stay recognisably the starting colour
+        fills[k] = from_oklch(L, C, h_lo + dh * t ** 1.6)
+    return fills, {k: INK for k in fills}
 
 
 def check_contrast(ramp_fill, ramp_text):
     """WCAG 2.2 AA: 4.5:1 for all text, 3:1 for graphics that carry meaning."""
     checks = [(f"{k}-point tile number", ramp_text[k], ramp_fill[k], 4.5) for k in ramp_fill]
     checks += [
-        ("undefeated tile number / trophy mark", INK, GOLD_TILE, 4.5),
+        ("undefeated tile number / trophy mark / champion name", INK, GOLD_TILE, 4.5),
         ("title, names, positions, points", INK, WHITE, 4.5),
         ("deck names", DECK, WHITE, 4.5),
         ("dates", MUTED, WHITE, 4.5),
@@ -231,7 +247,8 @@ def render(league_id, week=None, final=False, out=None):
     active = simulate.load_leagues_config()["active_league"] == league_id
     decks = deck_cfg["decks"] if active else deck_cfg.get("archive", {}).get(league_id, {})
 
-    ramp_fill, ramp_text = season_ramp(theme)
+    rounds = simulate.load_league_data(league_id=league_id)["config"].get("rounds_per_week", 3)
+    ramp_fill, ramp_text = season_ramp(theme, rounds)
     check_contrast(ramp_fill, ramp_text)
 
     raw = simulate.load_league_data(league_id=league_id)
@@ -290,7 +307,7 @@ def render(league_id, week=None, final=False, out=None):
     # name and deck columns are as wide as the longest entries; the whole
     # table is then centred under the centred title.
     icon = 22
-    icons = max(trophies[p] + (p == crown_player) for p in order)
+    icons = max(trophies[p] + (SHOW_CROWN and p == crown_player) for p in order)
     honours_w = icons * (icon + 3) - 3 if icons else 0
     name_w = max(d.textlength(disp[p], font=namef) for p in order) / S
     deck_w = max([d.textlength(decks.get(p, ""), font=deckf) for p in order] + [0]) / S
@@ -349,12 +366,18 @@ def render(league_id, week=None, final=False, out=None):
         # Honours, right-aligned to the name: crown nearest the name, trophies
         # stacking out towards the position number
         hx = honours_r
-        badges = ([crown_em] if p == crown_player else []) + [trophy_em] * trophies[p]
+        badges = ([crown_em] if SHOW_CROWN and p == crown_player else []) + [trophy_em] * trophies[p]
         for em in badges:
             img.paste(em, (s(hx) - em.width, s(cy) - em.height // 2), em)
             hx -= em.width / S + 3
 
         base = cy + 8   # name and deck share a baseline
+        if p == crown_player:
+            # Champion's nameplate: dark name on the honours gold. Gold text on
+            # white can't reach 4.5:1 without turning brown, so the gold goes
+            # behind the name instead.
+            nw = d.textlength(disp[p], font=namef) / S
+            rrect(d, (name_x - 9, cy - 15, name_x + nw + 9, cy + 15), 8, fill=GOLD_TILE)
         text(d, (name_x, base), disp[p], namef, INK, "ls")
         if decks.get(p):
             text(d, (deck_x, base), decks[p], deckf, DECK, "ls")
@@ -380,7 +403,7 @@ def render(league_id, week=None, final=False, out=None):
                 trophy_mark(d, tcx - num_w / 2 - 5, cy + 1, 15, INK)
                 text(d, (tcx + 7, cy + 1), str(sc), tilef, INK, "mm")
             else:
-                shade = min(9, sc // 3 * 3)   # draws (e.g. 7 = 2-0-1) shade with the step below
+                shade = min(max(ramp_fill), sc // 3 * 3)   # draws (e.g. 7 = 2-0-1) shade with the step below
                 rrect(d, box, 7, fill=ramp_fill[shade])
                 text(d, (tcx, cy + 1), str(sc), tilef, ramp_text[shade], "mm")
 
@@ -406,7 +429,8 @@ def main():
     if args.check:
         cfg = legacy.load_json(os.path.join(HERE, "automation_config.json"))["poster_themes"]
         theme = {**cfg["_default"], **cfg.get(league_id, {})}
-        for name, ratio, need in check_contrast(*season_ramp(theme)):
+        rounds = simulate.load_league_data(league_id=league_id)["config"].get("rounds_per_week", 3)
+        for name, ratio, need in check_contrast(*season_ramp(theme, rounds)):
             print(f"  {'PASS' if ratio >= need else 'FAIL'}  {ratio:>5.2f} (needs {need})  {name}")
         return
     print(render(league_id, week=args.week, final=args.final, out=args.out))
