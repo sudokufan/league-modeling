@@ -22,5 +22,44 @@
     "Will B": "Simic Jace",
     "Vivian H": "Boros Midrange",
     "Daniel B": "Rakdos Pizza"
+  },
+  "archive": {
+    "_comment": "Final decks of completed seasons, transcribed from each season's final poster.",
+    "2026-season-1": {
+      "Sami": "Temur Elementals",
+      "Alex D": "Gruul Leyline",
+      "Roland K": "Orzhov Control",
+      "Dom P": "Bant Hoof",
+      "Derek": "Dimir Mill",
+      "Liam TC": "Bant Hoof",
+      "Brandon M": "Avatar Allies",
+      "Stephen": "Izzet Prowess",
+      "Martin R": "Dimir Midrange",
+      "Georgia CB": "Cruelclaw Reanimator",
+      "Vasudef": "Mono-Green Landfall",
+      "Josh": "Mono-Black Mill",
+      "Roman": "Izzet Lessons",
+      "Dan (Bristol)": "Slasher Combo",
+      "Kenic": "Yuna Enchantments",
+      "Stanley": "Rakdos Monument"
+    },
+    "2026-season-2": {
+      "Chris G": "Mardu Discard",
+      "Martin R": "Dimir Midrange",
+      "Alex D": "Green Landfall",
+      "Georgia CB": "Mono-Black Demons",
+      "Roland K": "Jeskai Control",
+      "Sami": "Four-Colour Elementals",
+      "Stephen": "Izzet Prowess",
+      "Liam L": "Simic Ouroboroid",
+      "Brandon M": "White Enchantments",
+      "Matthew": "Azorius Momo",
+      "Bryan": "Zuko Aggro",
+      "Dom P": "Selesnya Landfall",
+      "Dan": "Rakdos Pizza",
+      "Liam TC": "Selesnya Aggro",
+      "Ben": "Jund Artifacts",
+      "Stanley": "Mardu Discard"
+    }
   }
 }

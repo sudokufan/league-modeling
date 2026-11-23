@@ -24,6 +24,12 @@
       "season_folder": "2026 2 Strixhaven",
       "bar_top": [103, 173, 81],
       "bar_bottom": [97, 179, 221]
+    },
+    "2026-season-1": {
+      "display_name": "Lorwyn",
+      "season_folder": "2026 1 Lorwyn",
+      "bar_top": [125, 118, 178],
+      "bar_bottom": [127, 177, 163]
     }
   }
 }
