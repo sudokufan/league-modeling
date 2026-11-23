@@ -25,6 +25,13 @@
       "bar_top": [103, 173, 81],
       "bar_bottom": [97, 179, 221]
     },
+    "2027-season-1": {
+      "display_name": "Nauctis",
+      "season_folder": "2027 1 Nauctis",
+      "_comment": "Nauctis: The Sunken Realm booster packs: deep teal crimp -> turquoise underwater art (sampled from the official pack images).",
+      "bar_top": [0, 93, 102],
+      "bar_bottom": [80, 191, 206]
+    },
     "2025-season-1": {
       "display_name": "Debut",
       "_comment": "Edge of Eternities (latest in-universe set at the time): purple and yellow packs. Tiles stay purple so the yellow can't be mistaken for undefeated gold.",
