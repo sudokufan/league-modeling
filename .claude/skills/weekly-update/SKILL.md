@@ -10,8 +10,8 @@ All scoring reuses `simulate.py`, so the poster always agrees with the dashboard
 
 Paths (repo root = `/Users/home/Code/league-modeling`):
 
-- Poster renderer: `automation/poster.py` (run with `.venv/bin/python`)
-- Poster verify: `automation/verify_poster.py` (regression check vs reference metrics)
+- Poster renderer: `automation/poster_landscape.py` (run with `.venv/bin/python`)
+- Legacy portrait poster: `automation/poster.py`, verified by `automation/verify_poster.py`
 - Match ingest: `automation/add_matches.py`
 - Week report: `automation/week_report.py` (night standings, eliminations, odds, open weeks)
 - Delivery: `automation/deliver.py` (unused — the user texts Martin themselves)
@@ -89,34 +89,33 @@ user to confirm. A single misread score corrupts standings — always get a thum
 
 ### 8. Render the poster
 
+The weekly poster is the **landscape** one (standings + week-by-week grid).
+
 Regular week:
-`.venv/bin/python automation/poster.py --week <N> --out "<icloud>/<season_folder>/week<NN>-<mmmDD>.png"`
+`.venv/bin/python automation/poster_landscape.py --week <N> --out "<icloud>/<season_folder>/week<NN>-<mmmDD>.png"`
 
 - `<icloud>` = `poster_output_dir`; `<season_folder>` from the league's theme.
 - Filename matches existing convention, e.g. `week03-sep25.png` (date from EXIF).
-
-Final / season-complete poster (11th, after playoffs):
-`.venv/bin/python automation/poster.py --final --champion "<winner key>" --out "<...>/final.png"`
-
-- `--champion` is the **playoff winner** (crown + gold name); most-total-points
-  player's total is auto-gold. Get the playoff winner from `playoffs` in the
-  league JSON or ask the user.
-
-Landscape poster (standings + week-by-week grid; `poster.py` above is the
-legacy portrait design):
-`.venv/bin/python automation/poster_landscape.py --week <N> --out "<...>/week<NN>-<mmmDD>-landscape.png"`
-(`--final` for the season-complete one; order and crown come from `playoffs`).
-
-- Week dates come from `week_dates` in the league JSON — add the night's date
-  (from EXIF) each week, and future dates when the schedule is known.
+- Before rendering, add the night's date (from EXIF) to `week_dates` in the
+  league JSON; add future dates too when the schedule is known (they label the
+  still-to-play columns).
 - It checks every colour pairing against WCAG AA before drawing and raises on a
-  failure; `--check` prints the contrast table for a league's theme.
+  failure (`--check` prints the contrast table). It also asserts the counted
+  tiles add up to each player's points. If either fails, fix it — don't send.
+- Look at the render before sending: names/decks fit, nothing collides.
 
-Then verify the portrait poster before sending — do NOT rely on eyeballing:
-`.venv/bin/python automation/verify_poster.py "<png>"`
-This measures banner geometry, title size, arrow/deck colours, and per-row
-element alignment against the reference design and prints PASS/FAIL. If anything
-FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
+Final / season-complete poster (after playoffs):
+`.venv/bin/python automation/poster_landscape.py --final --out "<...>/final.png"`
+
+- Top places follow `playoffs` in the league JSON (record the playoff results
+  there first); the champion gets the crown and the gold name.
+
+Legacy portrait poster (only if the user asks for it):
+`.venv/bin/python automation/poster.py --week <N> --out "<...>"` (`--final --champion "<key>"`
+for the season-complete one), then verify it with
+`.venv/bin/python automation/verify_poster.py "<png>"` — it measures banner
+geometry, title size, arrow/deck colours and row alignment against the
+reference design; fix `poster.py` until it PASSes before sending.
 
 ### 9. Deliver
 
@@ -153,12 +152,18 @@ FAILs, fix `poster.py` (or the theme) until it passes; only then deliver.
 Offer to commit the updated league JSON (and decks/name_map if changed) with a
 message like "season 3 week 3". Don't commit the poster PNG (it lives in iCloud).
 
-## Poster semantics (already handled by poster.py)
+## Poster semantics (landscape; handled by poster_landscape.py)
 
 - Ranking: best-N score, then OMW%, then GW%.
-- 🏆 trophy: one per completed week the player won every round (e.g. two perfect weeks = 🏆🏆).
-- 👑 crown: reigning champion during the season (`theme.reigning_champion`);
-  on the final poster it's the playoff winner (`--champion`).
-- Gold: final poster only — champion's NAME gold; most-total-points player's total gold.
+- Tiles: each night's points, shaded along the season's colours. Gold pill =
+  undefeated night. Hollow = a night outside the best-N, decided in date order
+  (first N count; later a night only counts if it beats the lowest counted
+  night, which it replaces — earliest of a tie). Dot = didn't play. Dashed =
+  still to play.
+- Honours between position and name: 🏆 per undefeated night, 👑 for the
+  reigning champion (`theme.reigning_champion`) or, on the final poster, the
+  playoff winner — whose name is also gold.
+- Season colours come from the theme (`bar_top`/`bar_bottom`, optional
+  `tile_low`/`tile_high`).
 - Display names: first name only, disambiguated to the full key on collisions.
-- Everyone is included (no 16-player cap); layout auto-fits the roster.
+- Everyone is included; layout auto-fits the roster.

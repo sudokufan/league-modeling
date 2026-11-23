@@ -5,16 +5,17 @@ The portrait poster (poster.py) is kept as the legacy design; this one reuses
 its standings order, display names and emoji helpers so the two always agree.
 
 Reading the grid:
-  - Each tile is a night's match points, shaded light -> darker in the
-    season's colour.
-  - Gold tile with a trophy mark = undefeated night (won every round).
+  - Each tile is a night's match points, shaded along the season's colours.
+  - Gold pill = undefeated night (won every round). The pill shape, not just
+    the colour, sets it apart from the other tiles (WCAG 1.4.1).
   - Hollow tile = a night that doesn't count towards the best-N total, worked
     out in date order: the first N nights count; after that a night only counts
     if it beats the lowest counted night, which it then replaces (the earliest
     of any tie). A night that merely equals the lowest doesn't lock anything in.
   - Dot = didn't play. Dashed tile = still to play.
   - Honours sit between position and name: one trophy per undefeated night,
-    and the crown (reigning champion; the playoff winner on the final poster).
+    and the crown (reigning champion; the playoff winner on the final poster),
+    whose name is also set in gold.
 
 Final poster (--final): the top places follow the playoff results stored in the
 league JSON, arrows show movement from regular-season seeding, and the crown
@@ -47,7 +48,7 @@ HOLLOW_TEXT = (100, 109, 121)   # number on a night that doesn't count
 HOLLOW_EDGE = (138, 146, 157)   # outline of a night that doesn't count
 ABSENT = (138, 146, 157)        # didn't-play dot / still-to-play dashes
 GOLD_TILE = (232, 189, 88)      # undefeated night
-SHOW_CROWN = True               # crown beside the champion's gold nameplate
+CHAMPION_GOLD = (150, 106, 0)   # champion's name: the brightest gold that reads at 4.5:1 on white
 UP_GREEN = legacy.UP_GREEN
 DOWN_RED = legacy.DOWN_RED
 
@@ -106,8 +107,10 @@ def season_ramp(theme, rounds=4):
     the top step stops at a medium shade so a strong night never reads as
     dark/bad, and gold stays the top colour."""
     import math
-    _, c_lo, h_lo = to_oklch(theme["bar_bottom"])
-    _, c_hi, h_hi = to_oklch(theme["bar_top"])
+    # A theme can give the tiles their own ends ("tile_low"/"tile_high") when a
+    # banner colour would clash with the gold, e.g. Edge of Eternities' yellow.
+    _, c_lo, h_lo = to_oklch(theme.get("tile_low", theme["bar_bottom"]))
+    _, c_hi, h_hi = to_oklch(theme.get("tile_high", theme["bar_top"]))
     if c_hi < 0.03:                       # black/grey end: keep the light end's hue
         c_hi, h_hi = c_lo, h_lo
     dh = (h_hi - h_lo + math.pi) % (2 * math.pi) - math.pi   # shortest way round
@@ -127,7 +130,8 @@ def check_contrast(ramp_fill, ramp_text):
     """WCAG 2.2 AA: 4.5:1 for all text, 3:1 for graphics that carry meaning."""
     checks = [(f"{k}-point tile number", ramp_text[k], ramp_fill[k], 4.5) for k in ramp_fill]
     checks += [
-        ("undefeated tile number / trophy mark / champion name", INK, GOLD_TILE, 4.5),
+        ("undefeated tile number", INK, GOLD_TILE, 4.5),
+        ("champion name (gold)", CHAMPION_GOLD, WHITE, 4.5),
         ("title, names, positions, points", INK, WHITE, 4.5),
         ("deck names", DECK, WHITE, 4.5),
         ("dates", MUTED, WHITE, 4.5),
@@ -173,20 +177,6 @@ def dashed_rrect(d, box, col, dash=5, gap=4):
             seg = (s(p), s(c), s(q), s(c)) if horiz else (s(c), s(p), s(c), s(q))
             d.line(seg, fill=col, width=s(1.5))
             p = q + gap
-
-
-def trophy_mark(d, cx, cy, h, col):
-    """A small flat trophy silhouette, so undefeated tiles are marked by shape
-    as well as colour (WCAG 1.4.1)."""
-    u = h / 12
-    d.pieslice((s(cx - 4 * u), s(cy - 9 * u), s(cx + 4 * u), s(cy - 1 * u)), 0, 180, fill=col)
-    d.rectangle((s(cx - 4 * u), s(cy - 6 * u), s(cx + 4 * u), s(cy - 5 * u)), fill=col)
-    for sx in (-1, 1):
-        d.arc((s(cx + sx * 4.6 * u - 2 * u), s(cy - 6.2 * u), s(cx + sx * 4.6 * u + 2 * u), s(cy - 2.2 * u)),
-              -90 if sx > 0 else 90, 90 if sx > 0 else 270, fill=col, width=max(1, s(1.1 * u)))
-    d.rectangle((s(cx - 0.8 * u), s(cy - 1.5 * u), s(cx + 0.8 * u), s(cy + 1 * u)), fill=col)
-    d.rounded_rectangle((s(cx - 3.2 * u), s(cy + 1 * u), s(cx + 3.2 * u), s(cy + 2.8 * u)),
-                        radius=s(0.6 * u), fill=col)
 
 
 # ---- Data -------------------------------------------------------------------
@@ -286,11 +276,20 @@ def render(league_id, week=None, final=False, out=None):
     d = ImageDraw.Draw(img)
 
     # ---- Season stripe: the theme gradient as a thin full-bleed band (decorative)
-    top, bot = theme["bar_top"], theme["bar_bottom"]
+    # Blended round the colour wheel (OKLCH) rather than straight through RGB,
+    # which turns opposite colours (Edge of Eternities' purple -> yellow) muddy.
+    import math
+    L0, C0, h0 = to_oklch(theme["bar_top"])
+    L1, C1, h1 = to_oklch(theme["bar_bottom"])
+    if C0 < 0.03:
+        h0 = h1      # black/grey end has no hue of its own
+    if C1 < 0.03:
+        h1 = h0
+    dh = (h1 - h0 + math.pi) % (2 * math.pi) - math.pi
     grad = Image.new("RGB", (s(W), 1))
     for x in range(s(W)):
         t = x / (s(W) - 1)
-        grad.putpixel((x, 0), tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
+        grad.putpixel((x, 0), from_oklch(L0 + (L1 - L0) * t, C0 + (C1 - C0) * t, h0 + dh * t))
     img.paste(grad.resize((s(W), s(12))), (0, 0))
 
     # ---- Fonts
@@ -307,7 +306,7 @@ def render(league_id, week=None, final=False, out=None):
     # name and deck columns are as wide as the longest entries; the whole
     # table is then centred under the centred title.
     icon = 22
-    icons = max(trophies[p] + (SHOW_CROWN and p == crown_player) for p in order)
+    icons = max(trophies[p] + (p == crown_player) for p in order)
     honours_w = icons * (icon + 3) - 3 if icons else 0
     name_w = max(d.textlength(disp[p], font=namef) for p in order) / S
     deck_w = max([d.textlength(decks.get(p, ""), font=deckf) for p in order] + [0]) / S
@@ -366,19 +365,13 @@ def render(league_id, week=None, final=False, out=None):
         # Honours, right-aligned to the name: crown nearest the name, trophies
         # stacking out towards the position number
         hx = honours_r
-        badges = ([crown_em] if SHOW_CROWN and p == crown_player else []) + [trophy_em] * trophies[p]
+        badges = ([crown_em] if p == crown_player else []) + [trophy_em] * trophies[p]
         for em in badges:
             img.paste(em, (s(hx) - em.width, s(cy) - em.height // 2), em)
             hx -= em.width / S + 3
 
         base = cy + 8   # name and deck share a baseline
-        if p == crown_player:
-            # Champion's nameplate: dark name on the honours gold. Gold text on
-            # white can't reach 4.5:1 without turning brown, so the gold goes
-            # behind the name instead.
-            nw = d.textlength(disp[p], font=namef) / S
-            rrect(d, (name_x - 9, cy - 15, name_x + nw + 9, cy + 15), 8, fill=GOLD_TILE)
-        text(d, (name_x, base), disp[p], namef, INK, "ls")
+        text(d, (name_x, base), disp[p], namef, CHAMPION_GOLD if p == crown_player else INK, "ls")
         if decks.get(p):
             text(d, (deck_x, base), decks[p], deckf, DECK, "ls")
 
@@ -398,10 +391,8 @@ def render(league_id, week=None, final=False, out=None):
                 rrect(d, box, 7, fill=WHITE, outline=HOLLOW_EDGE, width=1.5)
                 text(d, (tcx, cy + 1), str(sc), tilef, HOLLOW_TEXT, "mm")
             elif undefeated(stats, p, w, sc):
-                rrect(d, box, 7, fill=GOLD_TILE)
-                num_w = d.textlength(str(sc), font=tilef) / S
-                trophy_mark(d, tcx - num_w / 2 - 5, cy + 1, 15, INK)
-                text(d, (tcx + 7, cy + 1), str(sc), tilef, INK, "mm")
+                rrect(d, box, tile_h / 2, fill=GOLD_TILE)
+                text(d, (tcx, cy + 1), str(sc), tilef, INK, "mm")
             else:
                 shade = min(max(ramp_fill), sc // 3 * 3)   # draws (e.g. 7 = 2-0-1) shade with the step below
                 rrect(d, box, 7, fill=ramp_fill[shade])
