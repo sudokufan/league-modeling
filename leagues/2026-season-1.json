@@ -23,7 +23,7 @@
     "Alex D",
     "Sami",
     "Roland K",
-    "Derek",
+    "Derek C",
     "Brandon M",
     "Martin R",
     "Josh",
@@ -31,10 +31,10 @@
     "Liam TC",
     "Roman",
     "Dan (Bristol)",
-    "Stephen",
+    "Stephen S",
     "Kenic",
     "Vasudef",
-    "Dan",
+    "Daniel B",
     "Stanley"
   ],
   "matches": [
@@ -58,7 +58,7 @@
       "week": 1,
       "round": 1,
       "player_a": "Roland K",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 1
     },
@@ -122,7 +122,7 @@
       "week": 1,
       "round": 2,
       "player_a": "Martin R",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 1,
       "games_b": 2
     },
@@ -162,7 +162,7 @@
       "week": 1,
       "round": 3,
       "player_a": "Georgia CB",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 1,
       "games_b": 2
     },
@@ -185,7 +185,7 @@
     {
       "week": 2,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Dom P",
       "games_a": 2,
       "games_b": 1
@@ -217,7 +217,7 @@
     {
       "week": 2,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Josh",
       "games_a": 2,
       "games_b": 1
@@ -249,7 +249,7 @@
     {
       "week": 2,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Alex D",
       "games_a": 2,
       "games_b": 0
@@ -281,7 +281,7 @@
     {
       "week": 3,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Martin R",
       "games_a": 1,
       "games_b": 2
@@ -314,7 +314,7 @@
       "week": 3,
       "round": 1,
       "player_a": "Sami",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 0
     },
@@ -322,14 +322,14 @@
       "week": 3,
       "round": 2,
       "player_a": "Roland K",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 1,
       "games_b": 0
     },
     {
       "week": 3,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": null,
       "games_a": 2,
       "games_b": 0
@@ -361,8 +361,8 @@
     {
       "week": 3,
       "round": 3,
-      "player_a": "Derek",
-      "player_b": "Stephen",
+      "player_a": "Derek C",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 0
     },
@@ -401,7 +401,7 @@
     {
       "week": 4,
       "round": 1,
-      "player_a": "Dan",
+      "player_a": "Daniel B",
       "player_b": "Georgia CB",
       "games_a": 0,
       "games_b": 2
@@ -409,7 +409,7 @@
     {
       "week": 4,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Roland K",
       "games_a": 0,
       "games_b": 1
@@ -441,7 +441,7 @@
     {
       "week": 4,
       "round": 2,
-      "player_a": "Dan",
+      "player_a": "Daniel B",
       "player_b": "Brandon M",
       "games_a": 0,
       "games_b": 2
@@ -449,7 +449,7 @@
     {
       "week": 4,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Josh",
       "games_a": 2,
       "games_b": 1
@@ -481,7 +481,7 @@
     {
       "week": 4,
       "round": 3,
-      "player_a": "Dan",
+      "player_a": "Daniel B",
       "player_b": "Josh",
       "games_a": 1,
       "games_b": 2
@@ -489,7 +489,7 @@
     {
       "week": 4,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Martin R",
       "games_a": 2,
       "games_b": 1
@@ -521,8 +521,8 @@
     {
       "week": 5,
       "round": 1,
-      "player_a": "Dan",
-      "player_b": "Derek",
+      "player_a": "Daniel B",
+      "player_b": "Derek C",
       "games_a": 0,
       "games_b": 2
     },
@@ -561,7 +561,7 @@
     {
       "week": 5,
       "round": 2,
-      "player_a": "Dan",
+      "player_a": "Daniel B",
       "player_b": null,
       "games_a": 2,
       "games_b": 0
@@ -569,7 +569,7 @@
     {
       "week": 5,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Brandon M",
       "games_a": 0,
       "games_b": 2
@@ -601,7 +601,7 @@
     {
       "week": 5,
       "round": 3,
-      "player_a": "Dan",
+      "player_a": "Daniel B",
       "player_b": "Georgia CB",
       "games_a": 0,
       "games_b": 2
@@ -609,7 +609,7 @@
     {
       "week": 5,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Alex D",
       "games_a": 0,
       "games_b": 2
@@ -673,8 +673,8 @@
     {
       "week": 6,
       "round": 1,
-      "player_a": "Derek",
-      "player_b": "Stephen",
+      "player_a": "Derek C",
+      "player_b": "Stephen S",
       "games_a": 1,
       "games_b": 2
     },
@@ -690,14 +690,14 @@
       "week": 6,
       "round": 2,
       "player_a": "Georgia CB",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 0,
       "games_b": 2
     },
     {
       "week": 6,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Vasudef",
       "games_a": 2,
       "games_b": 1
@@ -722,14 +722,14 @@
       "week": 6,
       "round": 3,
       "player_a": "Brandon M",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 0
     },
     {
       "week": 6,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Martin R",
       "games_a": 1,
       "games_b": 2
@@ -761,7 +761,7 @@
     {
       "week": 7,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Georgia CB",
       "games_a": 2,
       "games_b": 1
@@ -786,7 +786,7 @@
       "week": 7,
       "round": 1,
       "player_a": "Liam TC",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 0
     },
@@ -801,7 +801,7 @@
     {
       "week": 7,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Vasudef",
       "games_a": 2,
       "games_b": 0
@@ -825,7 +825,7 @@
     {
       "week": 7,
       "round": 2,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": "Martin R",
       "games_a": 2,
       "games_b": 0
@@ -841,7 +841,7 @@
     {
       "week": 7,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Alex D",
       "games_a": 2,
       "games_b": 0
@@ -865,7 +865,7 @@
     {
       "week": 7,
       "round": 3,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": "Vasudef",
       "games_a": 2,
       "games_b": 1
@@ -881,7 +881,7 @@
     {
       "week": 8,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Vasudef",
       "games_a": 0,
       "games_b": 2
@@ -946,7 +946,7 @@
       "week": 8,
       "round": 2,
       "player_a": "Martin R",
-      "player_b": "Derek",
+      "player_b": "Derek C",
       "games_a": 2,
       "games_b": 0
     },
@@ -993,7 +993,7 @@
     {
       "week": 8,
       "round": 3,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Georgia CB",
       "games_a": 2,
       "games_b": 0
@@ -1025,7 +1025,7 @@
     {
       "week": 9,
       "round": 1,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": null,
       "games_a": 2,
       "games_b": 0
@@ -1058,7 +1058,7 @@
       "week": 9,
       "round": 2,
       "player_a": "Dom P",
-      "player_b": "Stephen",
+      "player_b": "Stephen S",
       "games_a": 2,
       "games_b": 1
     },
@@ -1073,7 +1073,7 @@
     {
       "week": 9,
       "round": 3,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": "Brandon M",
       "games_a": 1,
       "games_b": 2
@@ -1113,7 +1113,7 @@
     {
       "week": 10,
       "round": 1,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": "Brandon M",
       "games_a": 2,
       "games_b": 1
@@ -1129,7 +1129,7 @@
     {
       "week": 10,
       "round": 1,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": null,
       "games_a": 2,
       "games_b": 0
@@ -1137,7 +1137,7 @@
     {
       "week": 10,
       "round": 2,
-      "player_a": "Derek",
+      "player_a": "Derek C",
       "player_b": "Liam TC",
       "games_a": 2,
       "games_b": 0
@@ -1145,7 +1145,7 @@
     {
       "week": 10,
       "round": 2,
-      "player_a": "Stephen",
+      "player_a": "Stephen S",
       "player_b": "Dom P",
       "games_a": 2,
       "games_b": 1
@@ -1177,8 +1177,8 @@
     {
       "week": 10,
       "round": 3,
-      "player_a": "Derek",
-      "player_b": "Stephen",
+      "player_a": "Derek C",
+      "player_b": "Stephen S",
       "games_a": 0,
       "games_b": 2
     },
