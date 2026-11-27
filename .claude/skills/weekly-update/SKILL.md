@@ -11,7 +11,7 @@ All scoring reuses `simulate.py`, so the poster always agrees with the dashboard
 Paths (repo root = `/Users/home/Code/league-modeling`):
 
 - Poster renderer: `automation/poster_landscape.py` (run with `.venv/bin/python`)
-- Legacy portrait poster: `automation/poster.py`, verified by `automation/verify_poster.py`
+- Portrait poster: `automation/poster.py`, verified by `automation/verify_poster.py`
 - Match ingest: `automation/add_matches.py`
 - Week report: `automation/week_report.py` (night standings, eliminations, odds, open weeks)
 - Delivery: `automation/deliver.py` (unused — the user texts Martin themselves)
@@ -89,7 +89,8 @@ user to confirm. A single misread score corrupts standings — always get a thum
 
 ### 8. Render the poster
 
-The weekly poster is the **landscape** one (standings + week-by-week grid).
+Make **both** posters every week (user request, 2026-11-27): the landscape one
+(standings + week-by-week grid) and the portrait standings poster.
 
 Regular week:
 `.venv/bin/python automation/poster_landscape.py --week <N> --out "<icloud>/<season_folder>/week<NN>-<mmmDD>.png"`
@@ -110,7 +111,8 @@ Final / season-complete poster (after playoffs):
 - Top places follow `playoffs` in the league JSON (record the playoff results
   there first); the champion gets the crown and the gold name.
 
-Legacy portrait poster (only if the user asks for it):
+Portrait poster (every week, alongside the landscape one), saved next to it as
+`week<NN>-<mmmDD>-portrait.png`:
 `.venv/bin/python automation/poster.py --week <N> --out "<...>"` (`--final --champion "<key>"`
 for the season-complete one), then verify it with
 `.venv/bin/python automation/verify_poster.py "<png>"` — it measures banner
@@ -119,8 +121,8 @@ reference design; fix `poster.py` until it PASSes before sending.
 
 ### 9. Deliver
 
-- Always present the PNG in the chat (primary channel) — send it with
-  SendUserFile so it reaches the phone.
+- Always present both PNGs in the chat (primary channel) — send them with
+  SendUserFile so they reach the phone.
 - Then ALWAYS give the weekly report, unprompted (user request, 2026-11-13).
   Generate it with:
   `.venv/bin/python automation/week_report.py --week <N> [--away "Player:week" ...]`
