@@ -133,13 +133,19 @@ def locked(league_id, week):
 
 # ---- Poster -----------------------------------------------------------------
 def season_colour(theme):
-    """One colour per league for its bar segment: the season's more colourful
-    banner end (Reality Fracture's top is black, so it takes the blue),
-    lifted to a light tint so dark numbers read on it."""
-    lo, hi = theme.get("year_colour", theme["bar_top"]), theme["bar_bottom"]
-    if "year_colour" not in theme and to_oklch(lo)[1] < 0.03:
-        lo = hi
-    _, c, h = to_oklch(lo)
+    """One colour per league for its bar segment: the season's lead colour,
+    lifted to a light tint so dark numbers read on it. That's `year_colour` if
+    the theme sets one; otherwise the top banner colour, unless it is black
+    (Reality Fracture, so blue) or only the season's accent (Nauctis's magenta,
+    so its teal)."""
+    if "year_colour" in theme:
+        lead = theme["year_colour"]
+    else:
+        accent = theme.get("tile_accent")
+        ends = [c for c in (theme["bar_top"], theme["bar_bottom"])
+                if to_oklch(c)[1] >= 0.03 and list(c) != list(accent or [])]
+        lead = ends[0] if ends else theme["bar_bottom"]
+    _, c, h = to_oklch(lead)
     return from_oklch(0.80, min(max(c, 0.07), 0.12), h)
 
 
