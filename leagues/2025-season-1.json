@@ -23,7 +23,7 @@
     "Georgia CB",
     "Dom P",
     "Vasudef",
-    "Jack",
+    "Jack Smithson",
     "Roland K",
     "Jacob"
   ],
@@ -37,7 +37,7 @@
     "Georgia CB": [3, 6, null, 3, 3, null, null, null, 6, null],
     "Dom P": [null, null, 6, 9, null, null, null, null, null, null],
     "Vasudef": [3, 0, null, 3, null, null, null, null, null, null],
-    "Jack": [null, 3, null, null, 3, null, null, null, null, null],
+    "Jack Smithson": [null, 3, null, null, 3, null, null, null, null, null],
     "Roland K": [null, 6, 9, null, 9, 4, 3, null, 9, 6],
     "Jacob": [null, null, null, null, null, null, null, null, null, 9]
   },
