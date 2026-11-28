@@ -13,7 +13,9 @@ Paths (repo root = `/Users/home/Code/league-modeling`):
 - Poster renderer: `automation/poster_landscape.py` (run with `.venv/bin/python`)
 - Portrait poster: `automation/poster.py`, verified by `automation/verify_poster.py`
 - Match ingest: `automation/add_matches.py`
-- Week report: `automation/week_report.py` (night standings, eliminations, odds, open weeks)
+- Week report: `automation/week_report.py` (night standings, eliminations, odds, open weeks,
+  Player of the Year lock)
+- Player of the Year poster + year standings: `automation/player_of_year.py`
 - Delivery: `automation/deliver.py` (unused — the user texts Martin themselves)
 - Data: `automation/decks.json`, `automation/name_map.json`, `automation/automation_config.json`
 - League JSONs: `leagues/<id>.json`; active league id in `leagues_config.json`
@@ -111,6 +113,13 @@ Final / season-complete poster (after playoffs):
 - Top places follow `playoffs` in the league JSON (record the playoff results
   there first); the champion gets the crown and the gold name.
 
+Player of the Year poster (user request, 2026-11-28): after **week 10 of the
+last league of the year** (the third league created that year; the report's
+"Player of the Year" section only appears in that league), also render
+`.venv/bin/python automation/player_of_year.py --year <YYYY> --out "<icloud>/<YYYY>-player-of-the-year.png"`
+and send it with the weekly posters. It covers the year's top eight (ties at
+8th included).
+
 Portrait poster (every week, alongside the landscape one), saved next to it as
 `week<NN>-<mmmDD>-portrait.png`:
 `.venv/bin/python automation/poster.py --week <N> --out "<...>"` (`--final --champion "<key>"`
@@ -144,6 +153,11 @@ reference design; fix `poster.py` until it PASSes before sending.
   5. **Open weeks** — only once someone has played 7 weeks (best-7 lock-in):
      how many contenders still have open weeks and how many each, plus who
      is locked in. Before then, skip this section.
+  6. **Player of the Year** — only in the last league of the year, and only
+     in the week the report says "Newly locked": tell the user who is now
+     locked as Player of the Year. Otherwise don't mention Player of the Year
+     at all, and never in the year's first two leagues (user request,
+     2026-11-28).
   Keep the commentary short: a line on anything notable (big movers, long
   shots who are still technically alive, how absences shift the odds).
 - Do NOT text Martin or run `automation/deliver.py` — the user sends the poster

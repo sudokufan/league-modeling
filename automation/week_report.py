@@ -9,6 +9,8 @@ Prints, for the given week (default: latest):
   - who is still alive for the playoffs, with Monte Carlo odds
   - how many "open weeks" each contender has left: weeks that still add to
     their best-N in full because they've played fewer than N weeks
+  - in the last league of the year only: whether anyone is locked as Player of
+    the Year (see player_of_year.py), and whether that happened this week
 
 Known future absences can be fed into the odds with --away, e.g.
   --away "Alex D:9" --away "Liam TC:10"
@@ -23,6 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 import simulate  # noqa: E402
+import player_of_year  # noqa: E402
 
 
 def stats_upto(raw, week):
@@ -232,6 +235,17 @@ def main():
         for p, k in sorted(opened, key=lambda x: -x[1]):
             print(f"  {p:<12} {k} open (played {played[p]})")
         print("Locked in at", n, "(only improve by replacing a low week):", ", ".join(locked) or "none")
+
+    if player_of_year.is_final_league(league_id):
+        now = player_of_year.locked(league_id, week)
+        before = player_of_year.locked(league_id, week - 1) if week > 1 else None
+        print("\n== Player of the Year (last league of the year) ==")
+        if now and now != before:
+            print(f"Newly locked: {now}")
+        elif now:
+            print(f"Already locked: {now}")
+        else:
+            print("Not locked yet")
 
 
 if __name__ == "__main__":
