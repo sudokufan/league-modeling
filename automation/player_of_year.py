@@ -13,8 +13,7 @@ rival could still reach this league. Someone who hasn't played this league yet
 could still join, so a newcomer's ceiling counts too. Ties are not a lock.
 
 The poster is the year's own design rather than any one season's: dark, with
-gold for the honour, and a stripe of the year's season colours in order. The
-season colours are never fixed: each comes from that league's booster-pack
+gold for the honour. The season colours (bar segments and key) are never fixed: each comes from that league's booster-pack
 theme in automation_config.json (2026 was Lorwyn purple, Strixhaven green,
 Reality Fracture blue; another year gets its own leagues' palette). A league
 without a theme, or two leagues whose colours are too alike to tell apart,
@@ -30,7 +29,7 @@ import math
 import os
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -89,12 +88,11 @@ def year_table(year, upto=None):
         n = st["best_of_n"]
         for p in st["players"]:
             sc = st["weekly_scores"][p]
-            r = rows.setdefault(p, {"seasons": {}, "total": 0, "nights": 0, "match_pts": 0, "undefeated": 0})
+            r = rows.setdefault(p, {"seasons": {}, "total": 0, "nights": 0, "undefeated": 0})
             b = simulate.best_n_score(sc, n)
             r["seasons"][lg["id"]] = b
             r["total"] += b
             r["nights"] += sum(x is not None for x in sc)
-            r["match_pts"] += simulate.total_match_points(sc)
             r["undefeated"] += sum(1 for w, x in enumerate(sc, 1) if x is not None and undefeated(st, p, w, x))
     return {p: r for p, r in rows.items() if p not in unofficial}, leagues
 
@@ -163,10 +161,6 @@ def check_contrast(seg_cols):
     return [(n, round(contrast(a, b), 2), need) for n, a, b, need in checks]
 
 
-def TOP_ROWS(rows):
-    return sum(1 for r, _ in ranked(rows) if r <= TOP)
-
-
 def full_names():
     """League key -> EventLink full name, for the winner's billing."""
     m = legacy.load_json(os.path.join(HERE, "name_map.json"))["map"]
@@ -215,22 +209,19 @@ def render(year, out):
     img = Image.new("RGB", (s(W), s(H)), BG)
     d = ImageDraw.Draw(img)
 
-    # Stripe: the year's leagues as equal bands, in order and in the key's colours
-    for i, (_, _, col) in enumerate(segs):
-        d.rectangle((s(W * i / len(segs)), 0, s(W * (i + 1) / len(segs)), s(12)), fill=col)
-
-    # Everything below moves together, centred on the page under the stripe
+    # Drawn from the top; the finished content is centred on the page by its
+    # inked extent at the end, so the margins above and below match exactly
     row_h = 74
-    content_h = 412 + TOP_ROWS(rows) * row_h
-    oy = 12 + (H - 12 - content_h) / 2 - 5
+    oy = 0
 
     # ---- Heading and the winner
-    tracked(d, W / 2, oy + 70, f"{year}  PLAYER OF THE YEAR", font(legacy.BELEREN_SC, 30), GOLD, 0.14 * 30)
+    tracked(d, W / 2, oy + 70, f"{year}  PLAYER OF THE YEAR", font(legacy.BELEREN_SC, 56), GOLD, 0.10 * 56)
     hero = full_names().get(winner, winner)
-    hf = font(legacy.BELEREN_BOLD, 96)
-    text(d, (W / 2, oy + 182), hero, hf, GOLD, "ms")
+    hf = font(legacy.BELEREN_BOLD, 62)
+    text(d, (W / 2, oy + 172), hero, hf, GOLD, "ms")
     w = rows[winner]
-    facts = [f"{w['nights']} league nights", f"{w['match_pts']} match points"]
+    # Only best-N totals count, so raw match-point sums are never shown
+    facts = [f"{w['nights']} league nights"]
     if w["undefeated"]:
         facts.append(f"{w['undefeated']} undefeated night{'s' * (w['undefeated'] != 1)}")
     # MPlantin has no middle dot, so the separators are drawn
@@ -238,10 +229,10 @@ def render(year, out):
     widths = [d.textlength(f, font=ff) / S for f in facts]
     x = W / 2 - (sum(widths) + sep * (len(facts) - 1)) / 2
     for i, (f, fw) in enumerate(zip(facts, widths)):
-        text(d, (x, oy + 232), f, ff, TEXT, "ls")
+        text(d, (x, oy + 218), f, ff, TEXT, "ls")
         x += fw
         if i < len(facts) - 1:
-            d.ellipse((s(x + sep / 2 - 2.5), s(oy + 223.5), s(x + sep / 2 + 2.5), s(oy + 228.5)), fill=MUTED)
+            d.ellipse((s(x + sep / 2 - 2.5), s(oy + 209.5), s(x + sep / 2 + 2.5), s(oy + 214.5)), fill=MUTED)
             x += sep
 
     # ---- Table geometry
@@ -262,7 +253,7 @@ def render(year, out):
     scale = bar_max / rows[winner]["total"]
 
     # Key: a swatch and name per league, over the bars
-    key_y = oy + 310
+    key_y = oy + 294
     widths = [24 + 10 + d.textlength(name, font=keyf) / S for _, name, _ in segs]
     kx = bar_x
     for (_, name, col), kw in zip(segs, widths):
@@ -305,7 +296,11 @@ def render(year, out):
 
     out = os.path.expanduser(out)
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    img.save(out)
+    bbox = ImageChops.difference(img, Image.new("RGB", img.size, BG)).getbbox()
+    page = Image.new("RGB", img.size, BG)
+    band = img.crop((0, bbox[1], img.width, bbox[3]))
+    page.paste(band, (0, (img.height - band.height) // 2))
+    page.save(out)
     return out
 
 
