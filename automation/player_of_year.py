@@ -13,8 +13,12 @@ rival could still reach this league. Someone who hasn't played this league yet
 could still join, so a newcomer's ceiling counts too. Ties are not a lock.
 
 The poster is the year's own design rather than any one season's: dark, with
-gold for the honour, and a stripe running through the year's season colours in
-order. Each of the top eight's totals is a bar made of one segment per league,
+gold for the honour, and a stripe of the year's season colours in order. The
+season colours are never fixed: each comes from that league's booster-pack
+theme in automation_config.json (2026 was Lorwyn purple, Strixhaven green,
+Reality Fracture blue; another year gets its own leagues' palette). A league
+without a theme, or two leagues whose colours are too alike to tell apart,
+stops the render rather than falling back to a default. Each of the top eight's totals is a bar made of one segment per league,
 in that league's colour and labelled with its score, so the colour is never
 the only cue (WCAG 1.4.1). Every colour pairing is checked against WCAG 2.2 AA
 before drawing, as on the weekly posters.
@@ -177,13 +181,24 @@ def tracked(d, x_centre, y, t, f, fill, track):
 
 def render(year, out):
     rows, leagues = year_table(year)
+    if not rows:
+        raise ValueError(f"No league results for {year} yet")
     themes = legacy.load_json(os.path.join(HERE, "automation_config.json"))["poster_themes"]
     segs = []
     for lg in leagues:
-        th = {**themes["_default"], **themes.get(lg["id"], {})}
+        if lg["id"] not in themes:
+            raise ValueError(f"{lg['id']} has no poster theme: add its booster-pack colours first")
+        th = {**themes["_default"], **themes[lg["id"]]}
         segs.append((lg["id"], th.get("display_name", lg.get("display_name", lg["name"])).replace(" League", ""),
                      season_colour(th)))
     check_contrast([(name, col) for _, name, col in segs])
+    for i, (_, a, ca) in enumerate(segs):
+        for _, b, cb in segs[i + 1:]:
+            (L1, C1, h1), (L2, C2, h2) = to_oklch(ca), to_oklch(cb)
+            dist = math.dist((L1, C1 * math.cos(h1), C1 * math.sin(h1)), (L2, C2 * math.cos(h2), C2 * math.sin(h2)))
+            if dist < 0.05:     # 2026: Lorwyn purple vs Reality Fracture blue is 0.069 and reads fine
+                raise ValueError(f"{a} and {b} colours are too alike to tell apart (OKLab distance "
+                                 f"{dist:.3f}); set a 'year_colour' on one of their themes")
 
     standing = ranked(rows)
     top = [(r, p) for r, p in standing if r <= TOP]

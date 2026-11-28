@@ -119,6 +119,10 @@ last league of the year** (the third league created that year; the report's
 `.venv/bin/python automation/player_of_year.py --year <YYYY> --out "<icloud>/<YYYY>-player-of-the-year.png"`
 and send it with the weekly posters. It covers the year's top eight (ties at
 8th included).
+Its season colours come from **that year's** three leagues' themes (their
+booster-pack palettes), never 2026's purple/green/blue. If it stops because
+a league has no theme or two colours are too alike, add the theme (or a
+`year_colour`) — don't hard-code colours.
 
 Portrait poster (every week, alongside the landscape one), saved next to it as
 `week<NN>-<mmmDD>-portrait.png`:
